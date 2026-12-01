@@ -1,11 +1,28 @@
 {
-  "origen": "Clase 1 (medicion local de prueba). REEMPLAZAR por el linea_base.json generado en Colab.",
+  "origen": "Clase 1 ejecutada en Colab (oficial)",
+  "modelo": "modelo_mobilenetv2.keras",
+  "entorno": {
+    "tensorflow": "2.21.0",
+    "keras": "3.13.2",
+    "python": "3.13.18",
+    "colab": true
+  },
+  "n_test": 75,
   "exactitud": 0.88,
   "tamano_pesos_mb": 9.0576,
-  "latencia_ms": 12.687,
+  "tamano_archivo_mb": 9.6982,
+  "tamano_gzip_mb": 8.4203,
+  "latencia_ms": 22.312,
+  "latencia_p95_ms": 27.825,
+  "latencia_corridas_ms": [
+    21.365,
+    24.25,
+    21.32
+  ],
+  "variacion_ms": 2.931,
   "presupuesto": {
     "exactitud_minima": 0.87,
     "tamano_maximo_mb": 4.5288,
-    "latencia_maxima_ms": 12.687
+    "latencia_maxima_ms": 22.312
   }
 }

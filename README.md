@@ -3,8 +3,9 @@
 **TIEL26 · Machine Learning · Unidad 4 · Evidencia N°4** — Criterios 4.1.3 (integración continua) y
 4.1.4 (implementación local / nube).
 
-Clasificador de 5 prendas (cortavientos, gorro de lana, jockey, polera, polerón) basado en MobileNetV2,
-podado al 50 % y exportado a ONNX fp16 (clases 1 a 3).
+Clasificador de 5 prendas (cortavientos, gorro de lana, jockey, polera, polerón) basado en MobileNetV2
+(transferencia de aprendizaje, EVA3) y exportado a ONNX fp16 (clases 1 a 3). La poda al 50 % se probó en la
+clase 2, pero el presupuesto la rechazó: con los datos reales perdía 2 imágenes (85,33 %).
 
 > **Idea:** las reglas del presupuesto de la clase 1 ya no las revisa una persona: las revisa una máquina que
 > no se cansa. Cada vez que cambia el modelo, GitHub Actions ejecuta las pruebas y **bloquea** el cambio si el
@@ -41,8 +42,9 @@ scripts/                        cómo se generaron los datos y el modelo sin ent
 ```
 
 **¿Por qué las imágenes de test van preprocesadas?** La exactitud de la puerta debe ser exactamente la de las
-clases 1 a 3. Al probar el preprocesamiento con otra librería (PIL) en vez de TensorFlow, **1 de las 75
-predicciones cambiaba**: una imagen tiene un margen de solo 0,02 entre sus dos clases más probables. Guardando
+clases 1 a 3. Al probar el preprocesamiento con otra librería (PIL) en vez de TensorFlow, **una de las 75
+predicciones llegó a cambiar**: hay imágenes con un margen muy pequeño entre sus dos clases más probables
+(la más ajustada, apenas 0,001 con el modelo final). Guardando
 el tensor que produce TensorFlow (en fp16, que conserva las 75 predicciones) la puerta no necesita TensorFlow
 y el resultado es idéntico. Este hallazgo es importante para la clase 5: el servicio debe preprocesar igual
 que en el entrenamiento.
@@ -66,12 +68,17 @@ En PowerShell: `$env:MODELO_CANDIDATO="modelo/modelo_sin_entrenar.onnx"; pytest 
   elegir `modelo/modelo_sin_entrenar.onnx`. La ejecución termina en rojo porque falla `test_exactitud`.
 - Cada ejecución publica una tabla con las medidas en el resumen y guarda el reporte como artefacto.
 
-## Resultados de la verificación local
+## Resultados
+
+Umbrales oficiales (clase 1 en Colab): exactitud ≥ 87,00 %, pesos ≤ 4,529 MB, latencia ≤ 22,31 ms.
 
 | Candidato | Exactitud | Pesos | Latencia | Resultado |
 |---|---|---|---|---|
-| `modelo_final.onnx` | 90,67 % (68/75) | 4,441 MB | 6,30 ms | ✅ APROBADO (7/7) |
+| `modelo_final.onnx` (MobileNetV2 fp16) | 88,00 % (66/75) | 4,441 MB | 11,95 ms | ✅ APROBADO |
 | `modelo_sin_entrenar.onnx` | 20,00 % (15/75) | 4,397 MB | 8,73 ms | ❌ RECHAZADO (falla exactitud) |
+
+La latencia de esta tabla es la medida en un PC local; en Colab el mismo ONNX fp16 midió 20,97 ms, también
+bajo el límite.
 
 El modelo sin entrenar cumple tamaño y latencia (tiene la misma arquitectura), pero acierta solo el 20 %,
 lo mismo que elegir al azar entre 5 clases: la puerta lo detiene.
@@ -103,8 +110,9 @@ curl -F "foto=@servicio/ejemplos/polera.jpg" localhost:8000/predecir
 clasifica las 5 fotos de ejemplo. **Si el modelo no pasa la puerta, el contenedor no se construye.**
 
 El preprocesamiento ([servicio/preprocesamiento.py](servicio/preprocesamiento.py)) replica el redimensionado de
-TensorFlow con numpy. Con eso, el servicio coincide con el entrenamiento en 74 de 75 imágenes; la diferencia
-restante viene del decodificador JPEG (ver el plan de operación).
+TensorFlow con numpy. Con el modelo final, el servicio coincide con el entrenamiento en las **75 de 75**
+imágenes de test. Los decodificadores JPEG de PIL y TensorFlow difieren en unos pocos niveles de color, así que
+en imágenes muy dudosas el resultado podría variar (ver el plan de operación).
 
 El plan de operación (costos, disponibilidad, monitoreo, actualización con vuelta atrás y ética del dato) está en
 [PLAN_OPERACION.md](PLAN_OPERACION.md).

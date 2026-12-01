@@ -46,7 +46,7 @@ INICIO = time.time()
 METRICAS = {"solicitudes": 0, "errores": 0, "inciertas": 0, "latencias_ms": [], "por_clase": Counter()}
 
 app = FastAPI(title="Clasificador de prendas", version=INFO.get("variante_clase2", "1.0"),
-              description="MobileNetV2 podado al 50 % + fp16 en ONNX (TIEL26 · UA4)")
+              description="MobileNetV2 (transferencia de aprendizaje) en ONNX fp16 (TIEL26 · UA4)")
 
 
 @app.get("/salud")

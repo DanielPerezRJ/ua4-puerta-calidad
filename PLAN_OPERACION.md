@@ -1,6 +1,6 @@
 # Plan de operación — Clasificador de prendas
 
-**TIEL26 · UA4 · Clase 5 · Criterio 4.1.4** — Modelo: MobileNetV2 podado al 50 % + fp16 en ONNX
+**TIEL26 · UA4 · Clase 5 · Criterio 4.1.4** — Modelo: MobileNetV2 (transferencia de aprendizaje) en ONNX fp16
 
 ## 1. Qué se pone en producción
 
@@ -8,11 +8,13 @@ Un servicio HTTP (FastAPI + ONNX Runtime) que recibe la foto de una prenda y res
 (cortavientos, gorro de lana, jockey, polera o polerón), su probabilidad y una marca de **incierta** cuando la
 diferencia entre las dos clases más probables es menor a 0,10.
 
-| Medida (verificación local) | Línea base EVA3 | Modelo en producción |
+| Medida (Colab, CPU) | Línea base EVA3 (Keras fp32) | Modelo en producción (ONNX fp16) |
 |---|---|---|
-| Exactitud en test | 88,00 % | 90,67 % |
+| Exactitud en test | 88,00 % (66/75) | 88,00 % (66/75) |
 | Tamaño de pesos | 9,06 MB | 4,44 MB |
-| Latencia del modelo (lote 1, CPU) | ~12 ms | ~6 ms |
+| Latencia del modelo (lote 1) | 22,31 ms | 20,97 ms (≈ 12 ms en un PC local) |
+
+La poda al 50 % se evaluó en la clase 2 y se descartó: con los datos reales bajó a 85,33 % (perdía 2 imágenes).
 
 Uso previsto (EVA3): etiquetar automáticamente fotos del catálogo de una tienda de ropa en línea.
 
@@ -20,7 +22,7 @@ Uso previsto (EVA3): etiquetar automáticamente fotos del catálogo de una tiend
 
 **Decisión: nube, con un contenedor Docker.**
 
-- **Costo:** el modelo es liviano (4,4 MB, ~6 ms por foto en CPU), así que no necesita GPU. Un contenedor pequeño
+- **Costo:** el modelo es liviano (4,4 MB, 12 a 21 ms por foto en CPU), así que no necesita GPU. Un contenedor pequeño
   (0,5 vCPU, 1 GB) basta, y en plataformas que cobran por uso el costo es casi cero cuando no hay tráfico.
 - **Alta disponibilidad:** en la nube se pueden mantener 2 réplicas en zonas distintas detrás de un balanceador.
   En un solo equipo local (edge), si el equipo se apaga, el servicio se cae.
@@ -44,7 +46,7 @@ Supuesto: 2 réplicas de 0,5 vCPU y 1 GB, y un volumen bajo (miles de fotos al d
 | Servidor local | Equipo + energía + mantención | Sin costo de nube, pero sin alta disponibilidad |
 
 *Los precios cambian: antes de desplegar se deben confirmar en las calculadoras oficiales de cada proveedor.*
-Como cada foto toma ~6 ms en el modelo, una réplica atiende decenas de fotos por segundo, así que para este volumen
+Como cada foto toma unos 12 a 21 ms en el modelo, una réplica atiende decenas de fotos por segundo, así que para este volumen
 no hace falta escalar.
 
 ## 4. Disponibilidad
@@ -95,8 +97,9 @@ Cada predicción se registra como una línea JSON con la clase, la probabilidad,
 
 - **Diferencia entre entrenamiento y servicio:** el servicio decodifica las fotos con PIL y el entrenamiento usó
   TensorFlow. El redimensionado se replicó exactamente, pero los decodificadores JPEG difieren en unos pocos
-  niveles de color. Resultado: **74 de 75** predicciones idénticas; la que cambia es una imagen dudosa
-  (margen 0,02), justo el tipo de caso que la marca *incierta* envía a revisión.
+  niveles de color. Con el modelo final las **75 de 75** predicciones del test coinciden, pero en una prueba
+  con otra variante cambió una imagen dudosa. El modelo final tiene 2 imágenes de test con margen menor a 0,10
+  (la más ajustada, 0,001): justo el tipo de caso que la marca *incierta* envía a revisión.
 - **Test pequeño:** con 75 imágenes, cada imagen vale 1,33 puntos, así que la exactitud tiene un margen de error
   grande. Se necesitan más datos reales para confirmarla.
 - **Confusiones conocidas:** cortavientos con polerón, y jockey fotografiado sin visera.

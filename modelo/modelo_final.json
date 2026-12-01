@@ -1,8 +1,8 @@
 {
   "modelo_final": "modelo_final.onnx",
   "origen": "ONNX fp16",
-  "keras_origen": "modelo_poda50.keras",
-  "variante_clase2": "Poda 50 % + fp16",
+  "keras_origen": "modelo_mobilenetv2.keras",
+  "variante_clase2": "TFLite fp16",
   "entrada": {
     "forma": [
       null,
@@ -22,18 +22,18 @@
   ],
   "paridad": {
     "ONNX fp32": {
-      "dif_max": 4.172325134277344e-06,
-      "dif_media": 1.9495141145853268e-07,
+      "dif_max": 1.9669532775878906e-06,
+      "dif_media": 1.5743300707526942e-07,
       "predicciones_iguales": "75/75",
-      "exactitud": 0.9066666666666666,
+      "exactitud": 0.88,
       "tolerancia": 0.0001,
       "paridad_ok": true
     },
     "ONNX fp16": {
-      "dif_max": 0.01868671178817749,
-      "dif_media": 0.0009971155086532235,
+      "dif_max": 0.020322322845458984,
+      "dif_media": 0.0010573227191343904,
       "predicciones_iguales": "75/75",
-      "exactitud": 0.9066666666666666,
+      "exactitud": 0.88,
       "tolerancia": 0.05,
       "paridad_ok": true
     }
@@ -45,34 +45,34 @@
       "Tamano (MB)": 9.058,
       "Archivo (MB)": 9.7,
       "gzip (MB)": NaN,
-      "Latencia (ms)": 13.08,
-      "p95 (ms)": 14.42,
+      "Latencia (ms)": 40.03,
+      "p95 (ms)": 62.19,
       "Cumple exactitud": true,
       "Cumple tamano": false,
       "Cumple latencia": true,
       "Cumple todo": false
     },
     {
-      "Variante": "ONNX fp32 (Poda 50 %)",
-      "Exactitud (%)": 90.67,
+      "Variante": "ONNX fp32 (base)",
+      "Exactitud (%)": 88.0,
       "Tamano (MB)": 8.882,
       "Archivo (MB)": 8.95,
-      "gzip (MB)": 6.06,
-      "Latencia (ms)": 3.05,
-      "p95 (ms)": 6.16,
+      "gzip (MB)": 8.27,
+      "Latencia (ms)": 15.77,
+      "p95 (ms)": 29.63,
       "Cumple exactitud": true,
       "Cumple tamano": false,
       "Cumple latencia": true,
       "Cumple todo": false
     },
     {
-      "Variante": "ONNX fp16 (Poda 50 %)",
-      "Exactitud (%)": 90.67,
+      "Variante": "ONNX fp16 (base)",
+      "Exactitud (%)": 88.0,
       "Tamano (MB)": 4.441,
       "Archivo (MB)": 4.53,
-      "gzip (MB)": 3.22,
-      "Latencia (ms)": 6.02,
-      "p95 (ms)": 12.72,
+      "gzip (MB)": 4.13,
+      "Latencia (ms)": 20.97,
+      "p95 (ms)": 31.5,
       "Cumple exactitud": true,
       "Cumple tamano": true,
       "Cumple latencia": true,
@@ -82,6 +82,6 @@
   "presupuesto": {
     "exactitud_minima": 0.87,
     "tamano_maximo_mb": 4.5288,
-    "latencia_maxima_ms": 12.687
+    "latencia_maxima_ms": 22.312
   }
 }
