@@ -1,0 +1,51 @@
+name: Puerta de calidad del modelo
+
+on:
+  push:
+    paths:
+      - "modelo/**"
+      - "config/**"
+      - "datos/**"
+      - "tests/**"
+      - "requirements.txt"
+      - ".github/workflows/**"
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      modelo:
+        description: "Modelo candidato a evaluar"
+        type: choice
+        default: modelo/modelo_final.onnx
+        options:
+          - modelo/modelo_final.onnx
+          - modelo/modelo_sin_entrenar.onnx
+
+jobs:
+  puerta:
+    runs-on: ubuntu-latest
+    env:
+      MODELO_CANDIDATO: ${{ inputs.modelo || 'modelo/modelo_final.onnx' }}
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Preparar Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Evaluar el modelo candidato
+        run: pytest -v --junitxml=reporte.xml
+
+      - name: Guardar reporte
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reporte-puerta-calidad
+          path: |
+            reporte.xml
+            reporte_puerta.md

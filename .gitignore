@@ -1,0 +1,6 @@
+__pycache__/
+.pytest_cache/
+reporte*.xml
+reporte_puerta.md
+.venv/
+venv/

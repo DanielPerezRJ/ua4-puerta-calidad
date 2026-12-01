@@ -1,0 +1,11 @@
+{
+  "origen": "Clase 1 (medicion local de prueba). REEMPLAZAR por el linea_base.json generado en Colab.",
+  "exactitud": 0.88,
+  "tamano_pesos_mb": 9.0576,
+  "latencia_ms": 12.687,
+  "presupuesto": {
+    "exactitud_minima": 0.87,
+    "tamano_maximo_mb": 4.5288,
+    "latencia_maxima_ms": 12.687
+  }
+}
