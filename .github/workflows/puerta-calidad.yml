@@ -8,6 +8,8 @@ on:
       - "datos/**"
       - "tests/**"
       - "requirements.txt"
+      - "servicio/**"
+      - "Dockerfile"
       - ".github/workflows/**"
   pull_request:
   workflow_dispatch:
@@ -49,3 +51,38 @@ jobs:
           path: |
             reporte.xml
             reporte_puerta.md
+
+  contenedor:
+    # Solo se construye el contenedor si el modelo paso la puerta de calidad
+    needs: puerta
+    if: github.event_name != 'workflow_dispatch' || inputs.modelo == 'modelo/modelo_final.onnx'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Construir la imagen Docker
+        run: docker build -t clasificador-prendas:${{ github.sha }} .
+
+      - name: Levantar el servicio
+        run: |
+          docker run -d --name servicio -p 8000:8000 clasificador-prendas:${{ github.sha }}
+          for i in $(seq 1 30); do curl -sf localhost:8000/salud && break; sleep 1; done
+
+      - name: Probar el servicio desplegado
+        run: |
+          echo "## Servicio en contenedor" >> $GITHUB_STEP_SUMMARY
+          echo '| Foto | Respuesta |' >> $GITHUB_STEP_SUMMARY
+          echo '|---|---|' >> $GITHUB_STEP_SUMMARY
+          for f in servicio/ejemplos/*.jpg; do
+            r=$(curl -sf -F "foto=@$f" localhost:8000/predecir)
+            echo "$f -> $r"
+            echo "| $(basename $f) | \`$r\` |" >> $GITHUB_STEP_SUMMARY
+            esperado=$(basename $f .jpg)
+            echo "$r" | grep -q "\"prenda\":\"$esperado\"" || { echo "Prediccion incorrecta para $f"; exit 1; }
+          done
+          curl -sf localhost:8000/metricas
+
+      - name: Logs del contenedor
+        if: always()
+        run: docker logs servicio

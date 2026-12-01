@@ -1,4 +1,10 @@
+# Puerta de calidad
 numpy>=1.26
 onnx>=1.16
 onnxruntime>=1.18
 pytest>=8.0
+# Servicio (pruebas de la clase 5)
+pillow>=10.0
+fastapi>=0.110
+httpx>=0.27
+python-multipart>=0.0.9

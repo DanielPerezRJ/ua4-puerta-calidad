@@ -1,6 +1,7 @@
-# Puerta de calidad del modelo — UA4 · Clase 4
+# Clasificador de prendas: puerta de calidad y servicio — UA4 · Clases 4 y 5
 
-**TIEL26 · Machine Learning · Unidad 4 · Evidencia N°4** — Criterio 4.1.3: aplica integración continua.
+**TIEL26 · Machine Learning · Unidad 4 · Evidencia N°4** — Criterios 4.1.3 (integración continua) y
+4.1.4 (implementación local / nube).
 
 Clasificador de 5 prendas (cortavientos, gorro de lana, jockey, polera, polerón) basado en MobileNetV2,
 podado al 50 % y exportado a ONNX fp16 (clases 1 a 3).
@@ -31,7 +32,10 @@ modelo/modelo_final.onnx        modelo candidato (clase 3)
 modelo/modelo_final.json        entrada esperada, clases y paridad
 modelo/modelo_sin_entrenar.onnx misma arquitectura con pesos aleatorios (para probar el rechazo)
 datos/test_224_fp16.npz         las 75 imágenes de test ya preprocesadas como en la EVA3
-tests/                          pruebas pytest de la puerta
+tests/                          pruebas pytest de la puerta y del servicio
+servicio/                       API FastAPI + ONNX Runtime, preprocesamiento y fotos de ejemplo
+Dockerfile                      contenedor del servicio (AWS, Azure o local)
+PLAN_OPERACION.md               plan de operacion (clase 5)
 scripts/                        cómo se generaron los datos y el modelo sin entrenar (requieren TensorFlow)
 .github/workflows/              flujo de GitHub Actions
 ```
@@ -71,6 +75,39 @@ En PowerShell: `$env:MODELO_CANDIDATO="modelo/modelo_sin_entrenar.onnx"; pytest 
 
 El modelo sin entrenar cumple tamaño y latencia (tiene la misma arquitectura), pero acierta solo el 20 %,
 lo mismo que elegir al azar entre 5 clases: la puerta lo detiene.
+
+## Clase 5: servicio y despliegue
+
+El modelo que pasa la puerta se sirve con **FastAPI + ONNX Runtime** ([servicio/app.py](servicio/app.py)):
+
+| Ruta | Qué hace |
+|---|---|
+| `POST /predecir` | Recibe una foto y responde la prenda, su probabilidad, las 5 probabilidades y si es **incierta** (margen < 0,10) |
+| `GET /salud` | Chequeo de salud: ejecuta una predicción de prueba (lo usan Docker y el balanceador) |
+| `GET /metricas` | Solicitudes, errores, % inciertas, latencia promedio/p95 y distribución por clase |
+| `GET /info` | Modelo, variante, clases y formato de entrada |
+| `GET /docs` | Página interactiva para probar subiendo fotos |
+
+**Ejecutar en local** (desde la raíz del repositorio):
+
+```bash
+pip install -r servicio/requirements.txt
+uvicorn servicio.app:app --port 8000
+# abrir http://localhost:8000/docs  o:
+curl -F "foto=@servicio/ejemplos/polera.jpg" localhost:8000/predecir
+```
+
+**Con Docker:** `docker build -t clasificador-prendas .` y `docker run -p 8000:8000 clasificador-prendas`
+
+**En GitHub Actions**, después de la puerta de calidad, el job `contenedor` construye la imagen Docker, la levanta y
+clasifica las 5 fotos de ejemplo. **Si el modelo no pasa la puerta, el contenedor no se construye.**
+
+El preprocesamiento ([servicio/preprocesamiento.py](servicio/preprocesamiento.py)) replica el redimensionado de
+TensorFlow con numpy. Con eso, el servicio coincide con el entrenamiento en 74 de 75 imágenes; la diferencia
+restante viene del decodificador JPEG (ver el plan de operación).
+
+El plan de operación (costos, disponibilidad, monitoreo, actualización con vuelta atrás y ética del dato) está en
+[PLAN_OPERACION.md](PLAN_OPERACION.md).
 
 ## Nota sobre la latencia
 

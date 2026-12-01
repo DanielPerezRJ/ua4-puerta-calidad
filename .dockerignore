@@ -1,0 +1,10 @@
+.git
+.github
+datos
+tests
+scripts
+modelo/modelo_sin_entrenar.onnx
+**/__pycache__
+.pytest_cache
+reporte*
+*.md
